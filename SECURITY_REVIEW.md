@@ -25,12 +25,14 @@ Reviewed on 2026-11-11 against the five checks in the supplied security guide. T
 - CORS is restricted to the configured frontend origin in production. Standard API security headers are set; HSTS is enabled in production. Server errors return a generic message and request ID.
 - Login is limited to five attempts per minute per process. Multi-instance deployments need a shared gateway/proxy rate limit.
 - This app uses SQLite, so network-database TLS is not applicable. Production still needs HTTPS at the hosting/reverse-proxy layer and strict filesystem permissions on the database and backups.
+- The frontend CSP restricts connections to the configured API origin but currently permits inline scripts for the Next.js app; tighten this with a nonce/hash-based policy before relying on CSP as a strong XSS barrier.
 - No production host, domain, reverse proxy, or live database was available for deployment-configuration verification.
 
 ## 4. Deep logic review
 
 - Business API routers are mounted behind server-side authentication. Login, logout, and health are the intended unauthenticated routes; logout only clears the browser cookie.
 - Data access uses Prisma parameterized operations. Startup raw SQL is fixed schema SQL and does not interpolate request data. No upload handler, webhook, or external payment-provider flow was found.
+- Sales and purchase totals are calculated by the backend from the requested quantities and unit prices; per-unit prices remain intentionally editable by the administrator, and the app records manual transactions rather than charging cards.
 - The application records manual sales, purchases, and receipts, so it has no card-payment amount or webhook verification path.
 - **Known limitation:** logout clears the browser cookie but does not revoke a copied JWT on the server. A copied token remains usable until its seven-day expiry. Use short-lived sessions or server-side token revocation before exposing this service to a broader or untrusted user base.
 
@@ -40,8 +42,12 @@ Reviewed on 2026-11-11 against the five checks in the supplied security guide. T
 - This is a single-administrator application with no customer login or role hierarchy; all authenticated administrators share broad business-data access. There is no tenant/record ownership boundary to validate between users.
 - Prisma use and React's default text rendering reduce SQL injection and HTML injection risk. No `dangerouslySetInnerHTML`, dynamic SQL interpolation, debug route, or API documentation endpoint was found in the reviewed source.
 - The login limiter is process-local and can be bypassed across multiple backend instances unless the deployment gateway applies a shared limit.
-- No live hostile-request penetration test was run. Builds and isolated smoke checks are tracked separately from this static review.
+- A disposable-database API smoke test passed for health/security headers, rejected anonymous access, login/cookie flags, authenticated search, report output, PDF export, logout cookie clearing, and login throttling. It did not exercise real customer data or every inventory transaction.
+- Backend and frontend TypeScript checks passed. Production builds passed earlier in the task; the later minimum-secret-length changes also passed type-checking. The frontend build generated all 29 routes.
+- No live hostile-request penetration test was run.
 
 ## Verification limits
 
 The review cannot confirm that the old database credential has been rotated, that production HTTPS/CORS/database-host controls are configured, or that live business data flows work in a deployed environment. These must be checked in the relevant provider/host and a configured test environment.
+
+The current frontend lint run reports 159 errors and 25 warnings, mostly existing `any` typings and React Hooks rule violations across the UI. This lint debt remains. The backend and frontend `npm audit` checks both report zero advisories (247 backend and 495 frontend dependency entries checked).
