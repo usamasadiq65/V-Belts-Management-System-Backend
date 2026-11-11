@@ -1,21 +1,19 @@
 # V-Belts backend
 
-Express and Prisma API for the V-Belts inventory and sales application.
+Express and Prisma API for the V-Belts inventory and sales application. The deployment schema targets PostgreSQL (including Neon).
 
-## Local configuration
+## Local development
 
-Copy `.env.example` to `.env` and provide a private `JWT_SECRET`, database URL, and frontend origin. The frontend and backend must use the same JWT secret. Keep `.env` private and never commit it. Use at least 32 random characters for a new deployment secret; this repository does not generate or rotate secrets for you.
-
-From this directory, install dependencies, create/update the local schema, and start the API:
+Copy `.env.example` to `.env`, set a PostgreSQL `DATABASE_URL` and a private `JWT_SECRET` of at least 32 characters, then install and run:
 
 ```sh
 pnpm install
-pnpm run prisma:prepare
+pnpm run prisma:generate
 pnpm dev
 ```
 
-Create the initial admin only after setting `ADMIN_USERNAME` and `ADMIN_PASSWORD`, then run `pnpm run admin:ensure`. There is no built-in default password. Local SQLite files and generated exports may contain customer, supplier, and payment data; keep them outside Git. A previous revision included a generated export containing its source database URL. Replace that database credential if it is still valid. Do not deploy older revisions that contained a default admin password or JWT fallback. If a production installation used an old default, replace its credentials before public exposure.
+The API does not change the database schema on startup. Use `pnpm run prisma:migrate:deploy` only after reviewing the pending migration and backing up the database. Avoid `prisma:db:push` against production.
 
-`pnpm run db:export:postgres` writes `prisma/postgres-export.json`, which is ignored by Git. Store that file securely and remove it when no longer needed. The SQLite importer is destructive: it requires both `IMPORT_SNAPSHOT_PATH` and `ALLOW_DATA_REPLACE=true`, and deletes existing records before importing. Back up the target database and verify the snapshot before use.
+Create an initial admin only after setting `ADMIN_USERNAME` and `ADMIN_PASSWORD`, then run `pnpm run admin:ensure`. There is no built-in default password. Keep `.env`, database exports, and customer/supplier/payment data outside Git. The SQLite importer requires both `IMPORT_SNAPSHOT_PATH` and `ALLOW_DATA_REPLACE=true`; it deletes target records before importing and is not part of deployment.
 
-The API applies login throttling and security headers. Login throttling is process-local; deployments with multiple backend instances should also enforce rate limits at their reverse proxy or shared gateway. This app uses SQLite, so it does not provide network database TLS; protect the host and local database file with operating-system access controls.
+The API applies authentication throttling and security headers. Login throttling is process-local; for a multi-instance deployment, add a shared rate limit at the gateway. See [README_MODAL.md](README_MODAL.md) for the Modal setup and additive Neon migration.

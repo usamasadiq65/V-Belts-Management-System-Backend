@@ -12,3 +12,9 @@ prisma/*.db
 
 # Generated exports can contain personal/financial data and database URLs
 prisma/postgres-export.json
+
+# Build output
+/dist
+
+# Python tooling
+__pycache__/

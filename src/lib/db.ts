@@ -141,7 +141,10 @@ async function runStartupMigrations() {
   }
 }
 
-// Trigger migrations on launch
-runStartupMigrations();
+// These legacy self-healing statements are SQLite-specific. Keep them limited
+// to local desktop installations; production schemas are managed explicitly.
+if (process.env.DATABASE_PROVIDER !== 'postgresql' && process.env.NODE_ENV !== 'production') {
+  runStartupMigrations();
+}
 
 export default prisma;
