@@ -1,0 +1,66 @@
+{
+  "name": "backend",
+  "version": "1.0.0",
+  "main": "dist/index.js",
+  "scripts": {
+    "predev": "pnpm run prisma:prepare",
+    "dev": "nodemon",
+    "build": "tsc",
+    "prestart": "pnpm run prisma:prepare",
+    "start": "node dist/index.js",
+    "postinstall": "pnpm exec prisma generate",
+    "admin:ensure": "npx ts-node src/scripts/ensure-admin.ts",
+    "pdf:audit": "npx ts-node src/scripts/audit-pdf-stream-only.ts",
+    "products:normalize-names": "npx ts-node src/scripts/normalize-product-names.ts",
+    "db:migrate-brands": "npx ts-node src/scripts/migrate-brand-groups.ts",
+    "prisma:prepare": "pnpm run prisma:generate && pnpm run prisma:db:push",
+    "prisma:generate": "pnpm exec prisma generate",
+    "prisma:migrate": "pnpm exec prisma migrate dev",
+    "prisma:migrate:deploy": "pnpm exec prisma db push",
+    "prisma:migrate:status": "pnpm exec prisma validate",
+    "prisma:doctor": "pnpm run prisma:generate && pnpm run prisma:db:push",
+    "prisma:studio": "pnpm exec prisma studio",
+    "db:wipe": "pnpm exec prisma db push --force-reset",
+    "prisma:db:push": "pnpm exec prisma db push",
+    "db:export:postgres": "node scripts/export-postgres-data.js",
+    "db:import:sqlite": "node scripts/import-sqlite-data.js",
+    "db:import:postgres-sql": "pnpm exec ts-node src/scripts/import-postgres-sql.ts",
+    "sqlite:refresh": "pnpm run prisma:db:push && pnpm run db:import:sqlite"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "Inventory & Sales Management System — Backend API",
+  "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "@types/cookie-parser": "^1.4.10",
+    "@types/jsonwebtoken": "^9.0.10",
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "dotenv": "^16.6.1",
+    "express": "^4.22.3",
+    "jsonwebtoken": "^9.0.3",
+    "pdfkit": "^0.13.0"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^4.17.25",
+    "@types/node": "^22.20.5",
+    "@types/pdfkit": "^0.17.7",
+    "nodemon": "^3.1.14",
+    "prisma": "^6.19.3",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.3"
+  },
+  "overrides": {
+    "deepmerge-ts@<8.0.0": "^8.0.0",
+    "minimatch@>=7.0.0 <11.0.1": "^11.0.1",
+    "nodemon": {
+      "minimatch": "^11.0.1"
+    }
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

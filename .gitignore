@@ -1,0 +1,14 @@
+node_modules
+# Keep environment variables out of version control
+.env*
+!.env.example
+
+/generated/prisma
+
+# Local databases may contain customer, supplier, and payment information
+prisma/*.sqlite
+prisma/*.db
+*.sqlite-journal
+
+# Generated exports can contain personal/financial data and database URLs
+prisma/postgres-export.json

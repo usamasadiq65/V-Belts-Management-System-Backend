@@ -1,0 +1,435 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "windows"]
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  formula   CategoryFormula @default(SIZE_ONLY)
+  createdAt DateTime @default(now())
+
+  products      Product[]
+  subCategories SubCategory[]
+}
+
+enum CategoryFormula {
+  SIZE_ONLY
+  MULTIPLIER_SIZE
+  MULTIPLIER_SIZE_MM
+  SIZE_MM_QUANTITY
+  DIRECT_INPUT
+}
+
+model SubCategory {
+  id         String   @id @default(uuid())
+  prefix     String                          // e.g. "3PK", "4PK", "3RB", "2RB"
+  brandGroup String?
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id])
+
+  products   Product[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([categoryId, prefix])
+  @@index([categoryId])
+}
+
+model Product {
+  id              String   @id @default(uuid())
+  name            String   @unique
+  baseName        String?
+  sizeValue       Int?
+  price           Decimal
+  currentStock    Int      @default(0)
+  lowThreshold    Int
+  mediumThreshold Int
+  highThreshold   Int
+  isActive        Boolean  @default(true)
+
+  categoryId    String
+  category      Category @relation(fields: [categoryId], references: [id])
+
+  subCategoryId String?
+  subCategory   SubCategory? @relation(fields: [subCategoryId], references: [id])
+
+  stockMovements StockMovement[]
+  saleItems      SaleItem[]
+  purchaseItems  PurchaseItem[]
+  saleReturnItems SaleReturnItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([categoryId])
+  @@index([subCategoryId])
+}
+
+model StockMovement {
+  id            String       @id @default(uuid())
+  movementType  MovementType
+  quantity      Int
+  referenceType String?
+  referenceId   String?
+  movementDate  DateTime
+  createdAt     DateTime     @default(now())
+
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+
+  @@index([productId])
+  @@index([movementDate])
+  @@index([movementType])
+}
+
+model Sale {
+  id                String   @id @default(uuid())
+  invoiceNumber     Int      @default(0)
+  saleDate          DateTime
+  customerName      String
+  cashCustomerName  String?
+  cashCustomerCity  String?
+  cashCustomerPhone String?
+  remarks           String?
+  modeOfSale        String?
+  bookingNo         Int?
+  bookingCompany    String?
+  totalAmount       Decimal
+  warehouse         String?
+  createdAt         DateTime @default(now())
+
+  items          SaleItem[]
+  ledgerEntry    LedgerEntry?
+  paymentReceipt PaymentReceipt?
+  returns        SaleReturn[]
+
+  @@index([cashCustomerName])
+  @@index([cashCustomerPhone])
+}
+
+model SaleItem {
+  id          String  @id @default(uuid())
+  quantity    Int
+  unitPrice   Decimal
+  subtotal    Decimal
+  pricingMode String  @default("piece")
+  priceInput  Decimal @default(0)
+  serialNo    Int?
+  warehouse   String?
+
+  saleId   String
+  sale     Sale   @relation(fields: [saleId], references: [id])
+
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+
+  @@index([saleId])
+  @@index([productId])
+  @@index([serialNo])
+}
+
+model Purchase {
+  id             String   @id @default(uuid())
+  invoiceNumber  Int      @default(0)
+  purchaseDate   DateTime
+  vendorName     String
+  warehouse      String
+  totalAmount    Decimal
+  remarks        String?
+  modeOfPurchase String?   // 'local' or 'outside_city'
+  bookingNo      Int?
+  bookingCompany String?
+  createdAt      DateTime @default(now())
+
+  items               PurchaseItem[]
+  purchaseLedgerEntry PurchaseLedgerEntry?
+}
+
+model PurchaseItem {
+  id          String  @id @default(uuid())
+  quantity    Int
+  unitPrice   Decimal
+  subtotal    Decimal
+  pricingMode String  @default("piece")
+  priceInput  Decimal @default(0)
+  warehouse   String?
+
+  purchaseId String
+  purchase   Purchase @relation(fields: [purchaseId], references: [id])
+
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+
+  @@index([purchaseId])
+  @@index([productId])
+}
+
+enum MovementType {
+  IN
+  OUT
+  ADJUSTMENT
+}
+
+enum PaymentMethod {
+  CASH
+  CHEQUE
+  ONLINE_TRANSFER
+}
+
+model Customer {
+  id             String   @id @default(uuid())
+  customerNumber Int      @default(0)
+  name           String
+  email          String?
+  phone          String?
+  cell           String?
+  openingBalance Decimal  @default(0)
+  homeAddress    String?
+  city           String?
+  entryDate      DateTime @default(now())
+  remarks        String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([name])
+}
+
+model Vendor {
+  id             String   @id @default(uuid())
+  vendorNumber   Int      @default(0)
+  name           String
+  email          String?
+  phone          String?
+  cell           String?
+  openingBalance Decimal  @default(0)
+  homeAddress    String?
+  city           String?
+  entryDate      DateTime @default(now())
+  remarks        String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([name])
+}
+
+model Warehouse {
+  id        String   @id @default(uuid())
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([name])
+}
+
+model Bank {
+  id           String   @id @default(uuid())
+  receiverBank String
+  receiverName String
+  accountNo    String?
+  ibanNo       String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([receiverBank])
+  @@index([receiverName])
+  @@index([accountNo])
+  @@index([ibanNo])
+}
+
+model PaymentReceipt {
+  id              String        @id @default(uuid())
+  receiptNumber   Int           @default(0)
+  receiptDate     DateTime      @default(now())
+  customerId      String
+  customerName    String
+
+  paymentMethod   PaymentMethod
+  amount          Decimal
+  discount        Decimal       @default(0)
+  discountAmount  Decimal       @default(0)
+
+  // Cheque fields (customer-related)
+  bankName        String?   // customer's issuing bank
+  transactionDate String?   // cheque date / transfer date
+  chequeNumber    String?   // cheque # (or transaction ref for online)
+
+  // Online Transfer fields (receiver-related)
+  receiverName    String?   // who the money was sent to
+
+  notes           String?
+
+  ledgerEntry     LedgerEntry?
+
+  // Optional link to sale
+  saleId          String?       @unique
+  sale            Sale?         @relation(fields: [saleId], references: [id], onDelete: SetNull)
+
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([customerId])
+  @@index([receiptDate])
+  @@index([saleId])
+}
+
+enum LedgerEntryType {
+  DEBIT
+  CREDIT
+}
+
+model LedgerEntry {
+  id               String          @id @default(uuid())
+  entryDate        DateTime        @default(now())
+  customerId       String
+  customerName     String
+  description      String
+  entryType        LedgerEntryType
+  debit            Decimal         @default(0)
+  credit           Decimal         @default(0)
+  discount         Decimal         @default(0)
+
+  // Optional link to payment receipt
+  paymentReceiptId String?         @unique
+  paymentReceipt   PaymentReceipt? @relation(fields: [paymentReceiptId], references: [id], onDelete: SetNull)
+
+  // Optional link to sale
+  saleId           String?         @unique
+  sale             Sale?           @relation(fields: [saleId], references: [id], onDelete: SetNull)
+
+  // Optional link to misc sale
+  miscSaleId       String?         @unique
+  miscSale         MiscSale?       @relation(fields: [miscSaleId], references: [id], onDelete: SetNull)
+
+  // Optional link to sale return
+  saleReturnId     String?         @unique
+  saleReturn       SaleReturn?     @relation(fields: [saleReturnId], references: [id], onDelete: SetNull)
+
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  @@index([customerId])
+  @@index([entryDate])
+  @@index([paymentReceiptId])
+  @@index([saleId])
+  @@index([miscSaleId])
+  @@index([saleReturnId])
+}
+
+model PurchaseLedgerEntry {
+  id           String          @id @default(uuid())
+  entryDate    DateTime        @default(now())
+  vendorId     String
+  vendorName   String
+  description  String
+  entryType    LedgerEntryType
+  debit        Decimal         @default(0)
+  credit       Decimal         @default(0)
+
+  // Optional link to purchase
+  purchaseId   String?         @unique
+  purchase     Purchase?       @relation(fields: [purchaseId], references: [id], onDelete: SetNull)
+
+  // Optional link to vendor payment
+  vendorPaymentId String?      @unique
+  vendorPayment   VendorPaymentReceipt? @relation(fields: [vendorPaymentId], references: [id], onDelete: SetNull)
+
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  @@index([vendorId])
+  @@index([entryDate])
+  @@index([purchaseId])
+  @@index([vendorPaymentId])
+}
+
+model VendorPaymentReceipt {
+  id              String        @id @default(uuid())
+  receiptNumber   Int           @default(0)
+  receiptDate     DateTime      @default(now())
+  vendorId        String
+  vendorName      String
+
+  paymentMethod   PaymentMethod
+  amount          Decimal
+
+  // Cheque / Transfer fields
+  bankName        String?
+  transactionDate String?
+  chequeNumber    String?
+  receiverName    String?
+
+  notes           String?
+
+  ledgerEntry     PurchaseLedgerEntry?
+
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([vendorId])
+  @@index([receiptDate])
+}
+
+model SaleReturn {
+  id           String   @id @default(uuid())
+  returnNumber Int      @default(0)
+  returnDate   DateTime
+  customerName String
+  totalAmount  Decimal
+  reason       String?
+  createdAt    DateTime @default(now())
+
+  items       SaleReturnItem[]
+  ledgerEntry LedgerEntry?
+
+  saleId       String?
+  sale         Sale?    @relation(fields: [saleId], references: [id], onDelete: SetNull)
+
+  @@index([saleId])
+}
+
+model SaleReturnItem {
+  id           String  @id @default(uuid())
+  quantity     Int
+  unitPrice    Decimal
+  subtotal     Decimal
+
+  saleReturnId String
+  saleReturn   SaleReturn @relation(fields: [saleReturnId], references: [id], onDelete: Cascade)
+
+  productId    String
+  product      Product @relation(fields: [productId], references: [id])
+
+  @@index([saleReturnId])
+  @@index([productId])
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model MiscSale {
+  id             String   @id @default(uuid())
+  miscSaleNumber Int      @default(0)
+  customerId     String
+  customerName   String
+  saleDate       DateTime
+  amount       Decimal
+  remarks      String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  ledgerEntry  LedgerEntry?
+}
+
+

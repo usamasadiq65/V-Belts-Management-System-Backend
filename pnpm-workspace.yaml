@@ -1,0 +1,10 @@
+allowBuilds:
+  '@prisma/client': true
+  '@prisma/engines': true
+  prisma: true
+minimumReleaseAgeExclude:
+  - deepmerge-ts@8.0.0
+  - minimatch@11.0.1
+overrides:
+  deepmerge-ts@<8.0.0: ^8.0.0
+  minimatch@>=7.0.0 <11.0.1: ^11.0.1

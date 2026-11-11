@@ -1,0 +1,6 @@
+{
+  "watch": ["src", ".env"],
+  "ext": "ts,json",
+  "ignore": ["dist", "node_modules"],
+  "exec": "npx ts-node src/index.ts"
+}
