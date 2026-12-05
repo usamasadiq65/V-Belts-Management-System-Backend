@@ -1,3 +1,5 @@
+live link: https://f-mulbscs-065--vbelts.us-east.modal.run/
+
 # V-Belts backend
 
 Express and Prisma API for the V-Belts inventory and sales application. The deployment schema targets PostgreSQL (including Neon).
